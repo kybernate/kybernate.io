@@ -131,7 +131,7 @@
         <div class="chapter-body">
           <p class="eyebrow"><span class="swatch" aria-hidden="true"></span>Cold <span class="divider">/</span> Local disk</p>
           <h2 id="cold-title">Snapshot it <em>once.</em></h2>
-          <p class="lede">Kybernate starts each model once, warms it up and writes its processes and GPU state to the node’s local disk with CRIU. New replicas and standbys start from this snapshot as often as needed, and switching models writes nothing. The gateway queues requests while a replica starts. If the snapshot is still in the Linux page cache, the start skips the disk.</p>
+          <p class="lede">Kybernate starts each model once per node, warms it up and writes its processes and GPU state to that node’s local disk with CRIU. Every node builds its own snapshot, so it always fits the node’s GPUs, CPUs and drivers. New replicas and standbys start from it as often as needed, and switching models writes nothing. The gateway queues requests while a replica starts. If the snapshot is still in the Linux page cache, the start skips the disk.</p>
           <p class="resource"><span>GPU + host RAM</span> Available to other models</p>
           <p class="resume-target">
             <strong>Page cache resume target · 7–12 seconds</strong>
@@ -291,13 +291,13 @@
           </div>
           <div>
             <h3>Models and the gateway</h3>
-            <p>A <code>Model</code> describes an inference server by its pod template. The gateway serves one OpenAI-compatible API for all models and queues requests per model. It builds each model’s snapshot, starts replicas from standbys or the snapshot when requests arrive, ends idle replicas and lets a planner share the host memory between standbys and cached snapshots.</p>
+            <p>A <code>Model</code> describes an inference server by its pod template. The gateway serves one OpenAI-compatible API for all models and queues requests per model. It builds each model’s snapshot on the nodes that need one, starts replicas from standbys or the snapshot when requests arrive, ends idle replicas and lets a planner share the host memory between standbys and cached snapshots.</p>
           </div>
           <div>
             <h3>Planned next</h3>
             <ol class="k3-roadmap">
-              <li><strong>Placement across nodes</strong><span>Gateway</span><p>Starts replicas on any compatible node that holds the snapshot.</p></li>
-              <li><strong>Snapshot registry</strong><span>Node agent</span><p>Copies and verifies snapshots between nodes.</p></li>
+              <li><strong>Replicas across nodes</strong><span>Gateway</span><p>Builds a snapshot on each node of a model and starts every replica on the node that is ready fastest. Idle replicas end, so their GPUs go to other models.</p></li>
+              <li><strong>Full dashboard</strong><span>Dashboard</span><p>Shows every model with its nodes, replicas, standbys and queue, also at zero replicas.</p></li>
             </ol>
           </div>
         </div>
