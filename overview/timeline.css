@@ -63,6 +63,7 @@
 .trace-label span { color: var(--muted); font-size: .78rem; }
 .trace-row p { grid-column: 2 / -1; margin-top: .35rem; color: var(--muted); font-size: .85rem; line-height: 1.5; }
 .start-row { --tone: var(--ember); }
+.tone-cache { --tone: #cbb7e4; }
 .track {
   position: relative; height: 1.55rem; align-content: center; display: grid; overflow: hidden;
   background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%);

@@ -8,9 +8,11 @@
 .map-key span::before { content: ''; width: .85rem; height: .6rem; border: 1px solid var(--wire); border-radius: 2px; background: var(--night); }
 .map-key span:nth-child(2)::before { border-color: var(--agent-line); background: #472e34; }
 .map-key span:nth-child(3)::before { border-style: dashed; }
-.k3-api-row { display: grid; grid-template-columns: 22% 9% 1fr; align-items: center; }
+.k3-api-row { display: grid; grid-template-columns: 19% 7% 1fr 7% 19%; align-items: center; }
+.k3-wire-back i::after { right: auto; left: 2px; transform: rotate(-135deg); }
 .k3-client, .k3-api { background: var(--night); padding: .9rem 1.1rem; border-radius: .55rem; }
 .k3-client { border: 1px dashed var(--wire); }
+.k3-client.k3-gateway { border: 1px solid #a96c53; }
 .k3-api { border: 1px solid var(--wire); }
 .k3-api strong, .k3-client strong { font-size: 1.05rem; }
 .k3-client span, .k3-agent span, .k3-node p { display: block; font-size: .84rem; color: var(--muted); line-height: 1.45; }
@@ -33,9 +35,9 @@
 .k3-gpu { display: flex; align-items: center; gap: .5rem; margin-top: .8rem; color: var(--muted); font: .75rem/1.4 var(--mono); }
 .k3-gpu i { width: 1.6rem; height: .8rem; border: 1px solid var(--wire); border-radius: 2px; background: repeating-linear-gradient(90deg,transparent 0 3px,#a3acd2 3px 4px) center/70% 48% no-repeat; }
 .k3-map figcaption { margin-top: 1.5rem; }
-.k3-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 3rem; margin-top: 1.7rem; }
+.k3-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem 3rem; margin-top: 1.7rem; }
 .k3-notes > div { padding-left: 1rem; border-left: 2px solid var(--agent-line, #cd8261); }
-.k3-notes > div:nth-child(2) { border-color: #929dc8; border-left-style: dashed; }
+.k3-notes > div:last-child { border-color: #929dc8; border-left-style: dashed; }
 .k3-notes h3 { margin: 0 0 .5rem; font-size: 1.1rem; }
 .k3-notes p { color: var(--muted); line-height: 1.55; }
 .k3-roadmap { margin: .75rem 0 0; padding: 0; list-style: none; }
@@ -46,6 +48,9 @@
 .k3-roadmap span { color: var(--muted); font: .74rem/1.5 var(--mono); }
 .k3-roadmap p { flex-basis: 100%; font-size: .9rem; }
 .k3-notes .source-line { margin-top: .7rem; }
+@media (max-width: 64rem) {
+  .k3-notes { grid-template-columns: 1fr; }
+}
 @media (max-width: 42rem) {
   .k3-api-row { grid-template-columns: minmax(0,1fr); }
   .k3-client { justify-self: center; text-align: center; }

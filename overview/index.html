@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#151a35">
-  <meta name="description" content="See how Kybernate lets AI models share NVIDIA GPUs on Kubernetes by moving idle models from GPU memory to RAM or local storage and resuming them on demand.">
+  <meta name="description" content="See how Kybernate lets AI models share NVIDIA GPUs on Kubernetes: it snapshots each initialized model once and starts it on demand from host RAM or local disk in seconds.">
   <title>Kybernate — GPU hibernation for Kubernetes</title>
   <link rel="icon" type="image/svg+xml" href="../mark.svg">
   <link rel="stylesheet" href="./overview.css">
@@ -21,7 +21,7 @@
         <a href="#overview" data-nav="overview">Overview</a>
         <a href="#hot" data-nav="hot">GPU memory</a>
         <a href="#warm" data-nav="warm">Host RAM</a>
-        <a href="#cold" data-nav="cold">Local storage</a>
+        <a href="#cold" data-nav="cold">Local disk</a>
         <a href="#timeline" data-nav="timeline">Timeline</a>
         <a href="#k3s" data-nav="k3s">K3s<span class="nav-extension">&nbsp;cluster</span></a>
       </nav>
@@ -35,7 +35,7 @@
         <div class="chapter-body">
           <p class="eyebrow"><span class="rule" aria-hidden="true"></span>GPU inference on Kubernetes</p>
           <h1 id="intro-title">Let models sleep.<br><span>Keep GPUs busy.</span></h1>
-          <p class="lede">Kybernate saves an idle AI model’s running state so another model can use the same NVIDIA GPU. When the sleeping model gets a request, it picks up where it left off and skips a full cold start.</p>
+          <p class="lede">Kybernate snapshots an initialized AI model once and starts it from that snapshot whenever a request arrives. An idle model gives its NVIDIA GPU to another one, and when it is needed again it skips a full cold start.</p>
           <div class="intro-actions">
             <a class="explore" href="#hot">Explore the model states</a>
             <a class="secondary-action" href="#timeline">Compare startup times</a>
@@ -96,11 +96,11 @@
           </g>
         </svg>
         <figcaption>
-          <span class="figure-caption">While one model sleeps in RAM or on disk, another can use the same GPU.</span>
+          <span class="figure-caption">While one model waits in RAM or on disk, another can use the same GPU.</span>
           <nav class="layer-key" aria-label="Jump to a model state">
             <a class="tone-hot" href="#hot"><i aria-hidden="true"></i><span>Hot<small>GPU memory</small></span></a>
             <a class="tone-warm" href="#warm"><i aria-hidden="true"></i><span>Warm<small>Host RAM</small></span></a>
-            <a class="tone-cold" href="#cold"><i aria-hidden="true"></i><span>Cold<small>Local storage</small></span></a>
+            <a class="tone-cold" href="#cold"><i aria-hidden="true"></i><span>Cold<small>Local disk</small></span></a>
           </nav>
         </figcaption>
       </figure>
@@ -109,7 +109,7 @@
         <div class="chapter-body">
           <p class="eyebrow"><span class="swatch" aria-hidden="true"></span>Hot <span class="divider">/</span> GPU memory</p>
           <h2 id="hot-title">Ready to <em>answer.</em></h2>
-          <p class="lede">A model serving requests lives in GPU memory (VRAM). Its weights are loaded, its kernels are ready, and vLLM can start generating an answer as soon as a request arrives.</p>
+          <p class="lede">A model serving requests lives in GPU memory (VRAM). Its weights are loaded, its kernels are ready, and vLLM can start generating an answer as soon as a request arrives. When requests stop, the gateway lets running answers finish and ends the replica, so its GPU is free for the next model.</p>
           <p class="resource"><span>GPU</span> In use by this model</p>
         </div>
       </section>
@@ -118,7 +118,7 @@
         <div class="chapter-body">
           <p class="eyebrow"><span class="swatch" aria-hidden="true"></span>Warm <span class="divider">/</span> Host RAM</p>
           <h2 id="warm-title">Make room for <em>another model.</em></h2>
-          <p class="lede">When requests stop, NVIDIA’s <code>cuda-checkpoint</code> saves the model’s GPU state in the node’s main memory. Another model can use the GPU while the first one sleeps.</p>
+          <p class="lede">Kybernate keeps standbys of a model in the node’s main memory: copies started from its snapshot, whose GPU state NVIDIA’s <code>cuda-checkpoint</code> holds in host RAM. They use no GPU. When a request arrives, a standby resumes on a free GPU. A planner decides how many standbys each model keeps.</p>
           <p class="resource"><span>GPU</span> Available to other models</p>
           <p class="resume-target">
             <strong>DDR5 RAM resume target · 4–6 seconds</strong>
@@ -129,13 +129,14 @@
 
       <section class="chapter tier tone-cold" id="cold" tabindex="-1" aria-labelledby="cold-title">
         <div class="chapter-body">
-          <p class="eyebrow"><span class="swatch" aria-hidden="true"></span>Cold <span class="divider">/</span> Local storage</p>
-          <h2 id="cold-title">Save it for <em>later.</em></h2>
-          <p class="lede">For a longer pause, CRIU saves the container’s processes to local storage alongside the GPU state. This frees host RAM, too. On the next request, the proxy can queue it while Kybernate restores the initialized model.</p>
+          <p class="eyebrow"><span class="swatch" aria-hidden="true"></span>Cold <span class="divider">/</span> Local disk</p>
+          <h2 id="cold-title">Snapshot it <em>once.</em></h2>
+          <p class="lede">Kybernate starts each model once, warms it up and writes its processes and GPU state to the node’s local disk with CRIU. New replicas and standbys start from this snapshot as often as needed, and switching models writes nothing. The gateway queues requests while a replica starts. If the snapshot is still in the Linux page cache, the start skips the disk.</p>
           <p class="resource"><span>GPU + host RAM</span> Available to other models</p>
           <p class="resume-target">
-            <strong>Local NVMe resume target · 10–15 seconds</strong>
-            <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.8-27B</a> on RTX PRO 6000 Blackwell · PCIe 5.0 ×16
+            <strong>Page cache resume target · 7–12 seconds</strong>
+            <strong>Local disk resume target · 10–15 seconds</strong>
+            <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.8-27B</a> on RTX PRO 6000 Blackwell · PCIe 5.0 ×16 · NVMe recommended
           </p>
         </div>
       </section>
@@ -146,7 +147,7 @@
         <header class="section-intro">
           <p class="eyebrow"><span class="rule" aria-hidden="true"></span>Startup timeline</p>
           <h2 id="timeline-title">Where the startup time goes</h2>
-          <p class="lede">A fresh vLLM engine loads the weights and prepares its kernels before it can serve. With a checkpoint, a free GPU can resume the initialized engine and serve the waiting request.</p>
+          <p class="lede">A fresh vLLM engine loads the weights and prepares its kernels before it can serve. With a snapshot of the initialized engine, a free GPU can resume it and serve the waiting request.</p>
         </header>
         <figure class="sheet timing-sheet" aria-labelledby="comparison-title">
           <div class="trace-heading">
@@ -169,19 +170,25 @@
               <p>Start workers, load local weights, compile kernels and capture CUDA graphs.</p>
             </div>
             <div class="trace-row tone-warm" style="--low: 4; --high: 6">
-              <div class="trace-label"><strong>Resume from RAM</strong><span>Kybernate target</span></div>
+              <div class="trace-label"><strong>Resume a standby</strong><span>Kybernate target</span></div>
               <div class="track" aria-hidden="true"><i></i></div>
               <strong class="trace-value">4–6 s</strong>
-              <p>Copy the saved GPU state from host memory back to VRAM and resume the waiting process.</p>
+              <p>Copy the standby’s GPU state from host memory to VRAM and resume its process.</p>
+            </div>
+            <div class="trace-row tone-cache" style="--low: 7; --high: 12">
+              <div class="trace-label"><strong>Start from page cache</strong><span>Kybernate target</span></div>
+              <div class="track" aria-hidden="true"><i></i></div>
+              <strong class="trace-value">7–12 s</strong>
+              <p>Restore the process tree with CRIU from snapshot files the Linux page cache still holds, then restore the GPU state.</p>
             </div>
             <div class="trace-row tone-cold" style="--low: 10; --high: 15">
-              <div class="trace-label"><strong>Resume from NVMe</strong><span>Kybernate target</span></div>
+              <div class="trace-label"><strong>Start from local disk</strong><span>Kybernate target</span></div>
               <div class="track" aria-hidden="true"><i></i></div>
               <strong class="trace-value">10–15 s</strong>
-              <p>Read the local checkpoint, restore the process tree with CRIU, then restore the GPU state.</p>
+              <p>Read the snapshot from the local disk, restore the process tree with CRIU, then restore the GPU state.</p>
             </div>
           </div>
-          <figcaption>The cold-start run used an RTX PRO 6000 Server Edition with the weights already on disk. The hatched bands show Kybernate’s resume targets with DDR5 RAM or local NVMe and PCIe 5.0 ×16.</figcaption>
+          <figcaption>The cold-start run used an RTX PRO 6000 Server Edition with the weights already on disk. The hatched bands show Kybernate’s targets with DDR5 RAM, the page cache or a local NVMe disk and PCIe 5.0 ×16.</figcaption>
         </figure>
         <div class="sheet phase-sheet">
           <div class="trace-heading">
@@ -236,17 +243,19 @@
         <header class="section-intro">
           <p class="eyebrow"><span class="rule" aria-hidden="true"></span>K3s architecture</p>
           <h2 id="k3s-title">What Kybernate adds to K3s</h2>
-          <p class="lede">Three servers run both the control plane and workloads. Kybernate adds a shared GPU inventory to the Kubernetes API and runs an agent beside the kubelet on each GPU node.</p>
+          <p class="lede">Three servers run both the control plane and workloads. Kybernate adds its resources to the Kubernetes API, runs an agent beside the kubelet on each GPU node and serves models through one gateway.</p>
         </header>
         <figure class="sheet k3-map" aria-labelledby="k3-caption">
-          <div class="map-key"><span>K3s</span><span>Kybernate v0.2.0</span><span>Optional chart</span></div>
+          <div class="map-key"><span>K3s</span><span>Kybernate v0.6.0</span><span>Optional chart</span></div>
           <div class="k3-api-row">
             <div class="k3-client"><strong>Dashboard</strong><span>Deployment + Service</span></div>
             <div class="k3-wire"><span>reads</span><i aria-hidden="true"></i></div>
             <div class="k3-api">
               <strong>Kubernetes API</strong>
-              <div class="k3-objects"><span>GPUNode CRD</span><span>RBAC roles</span><span>Admission policy + binding</span></div>
+              <div class="k3-objects"><span>GPUNode</span><span>GPUWorkload</span><span>Model</span><span>RBAC roles</span><span>Admission policy</span></div>
             </div>
+            <div class="k3-wire k3-wire-back"><span>watches</span><i aria-hidden="true"></i></div>
+            <div class="k3-client k3-gateway"><strong>Gateway</strong><span>Deployment + Service · OpenAI API</span></div>
           </div>
           <div class="k3-branch"><div class="k3-bus"><span>Node agent · DaemonSet</span></div></div>
           <ol class="k3-nodes">
@@ -254,38 +263,41 @@
               <h3>Node A</h3>
               <p>Control plane + worker</p>
               <div class="k3-core">API server · etcd member<br>Kubelet · containerd</div>
-              <div class="k3-agent"><strong>Node agent</strong><span>Built-in device plugin</span></div>
+              <div class="k3-agent"><strong>Node agent</strong><span>Device plugin · GPU leases · containerd shim</span></div>
               <div class="k3-gpu"><i aria-hidden="true"></i>NVIDIA GPUs</div>
             </li>
             <li class="k3-node">
               <h3>Node B</h3>
               <p>Control plane + worker</p>
               <div class="k3-core">API server · etcd member<br>Kubelet · containerd</div>
-              <div class="k3-agent"><strong>Node agent</strong><span>Built-in device plugin</span></div>
+              <div class="k3-agent"><strong>Node agent</strong><span>Device plugin · GPU leases · containerd shim</span></div>
               <div class="k3-gpu"><i aria-hidden="true"></i>NVIDIA GPUs</div>
             </li>
             <li class="k3-node">
               <h3>Node C</h3>
               <p>Control plane + worker</p>
               <div class="k3-core">API server · etcd member<br>Kubelet · containerd</div>
-              <div class="k3-agent"><strong>Node agent</strong><span>Built-in device plugin</span></div>
+              <div class="k3-agent"><strong>Node agent</strong><span>Device plugin · GPU leases · containerd shim</span></div>
               <div class="k3-gpu"><i aria-hidden="true"></i>NVIDIA GPUs</div>
             </li>
           </ol>
-          <figcaption id="k3-caption">The three etcd members replicate cluster state. Each agent reports local GPU inventory to the API. Its device plugin offers unreserved GPUs to the kubelet for ordinary pods.</figcaption>
+          <figcaption id="k3-caption">The three etcd members replicate cluster state. Each agent reports its GPUs to the API. Its device plugin offers unreserved GPUs to the kubelet for ordinary pods; the reserved pool it leases itself to Kybernate pods, so that a GPU can be taken from a pod and given back. Its containerd shim writes and restores snapshots.</figcaption>
         </figure>
         <div class="k3-notes">
           <div>
             <h3>Inventory and reservations</h3>
             <p>A <code>GPUNode</code> records the hardware and GPU reservations for one node. RBAC controls who can read and edit it. The admission policy blocks pods that try to bypass GPU allocation in protected namespaces.</p>
-            <p class="source-line"><a href="https://github.com/kybernate/kybernate/tree/v0.2.0/charts/kybernate">Kybernate Helm chart&nbsp;↗</a> · <a href="https://github.com/kybernate/dashboard/tree/v0.2.0/charts/dashboard">Dashboard chart&nbsp;↗</a></p>
+            <p class="source-line"><a href="https://github.com/kybernate/kybernate/tree/v0.6.0/charts/kybernate">Kybernate Helm chart&nbsp;↗</a> · <a href="https://github.com/kybernate/dashboard/tree/v0.6.0/charts/dashboard">Dashboard chart&nbsp;↗</a></p>
           </div>
           <div>
-            <h3>Planned for on-demand resume</h3>
+            <h3>Models and the gateway</h3>
+            <p>A <code>Model</code> describes an inference server by its pod template. The gateway serves one OpenAI-compatible API for all models and queues requests per model. It builds each model’s snapshot, starts replicas from standbys or the snapshot when requests arrive, ends idle replicas and lets a planner share the host memory between standbys and cached snapshots.</p>
+          </div>
+          <div>
+            <h3>Planned next</h3>
             <ol class="k3-roadmap">
-              <li><strong>Request proxy</strong><span>Service + Deployment</span><p>Queues the model request.</p></li>
-              <li><strong>Operator</strong><span>Deployment</span><p>Finds a free GPU and places the replica.</p></li>
-              <li><strong>Runtime shim</strong><span>containerd + RuntimeClass</span><p>Restores the workload so it can serve.</p></li>
+              <li><strong>Placement across nodes</strong><span>Gateway</span><p>Starts replicas on any compatible node that holds the snapshot.</p></li>
+              <li><strong>Snapshot registry</strong><span>Node agent</span><p>Copies and verifies snapshots between nodes.</p></li>
             </ol>
           </div>
         </div>
@@ -305,7 +317,6 @@
           <ul>
             <li><a href="https://github.com/NVIDIA/cuda-checkpoint">NVIDIA cuda-checkpoint</a></li>
             <li><a href="https://criu.org/">CRIU</a></li>
-            <li><a href="https://github.com/kybernate/zeropod">Zeropod</a></li>
           </ul>
         </div>
       </div>
