@@ -400,16 +400,18 @@
     <section class="section-head" id="platforms" aria-labelledby="plat-title">
       <div class="wrap narrow">
         <p class="eyebrow">Platforms</p>
-        <h2 class="h-xl" id="plat-title">Runs on K3s, as a single node or as a cluster.</h2>
+        <h2 class="h-xl" id="plat-title">Runs on K3s, RKE2 and kubeadm, as a single node or as a cluster.</h2>
         <p class="lead">Kybernate runs above the control plane as ordinary workloads and does not touch the API server, the datastore or the scheduler. It docks onto the distribution’s containerd and the GPU stack on the host.</p>
       </div>
     </section>
 
-    <section class="scrolly scrolly-wide" id="distros" data-scene="distros" aria-label="Block diagram: 3-node K3s cluster">
+    <section class="scrolly scrolly-wide" id="distros" data-scene="distros" aria-label="Block diagram: 3-node cluster with K3s, RKE2 or kubeadm">
       <div class="scrolly-graphic">
         <svg class="scene" id="distro-svg" viewBox="0 0 1100 720" role="img" aria-label="Three nodes with control plane, datastore, containerd, CNI, host and cluster services; Kybernate components dock on"></svg>
         <div class="legend" aria-hidden="true">
           <span><i class="sq sq-std"></i>bundled</span>
+          <span><i class="sq sq-addon"></i>add-on</span>
+          <span><i class="sq sq-byo"></i>yourself</span>
           <span><i class="sq sq-kyb"></i>Kybernate</span>
           <span><i class="dot d-api"></i>replication</span>
         </div>
@@ -421,6 +423,18 @@
           <p>Three servers with embedded etcd form an HA cluster and run workloads at the same time. Network, DNS, ingress and storage come bundled.</p>
           <p>Kybernate's shim goes into the embedded containerd configuration. Its device plugin replaces NVIDIA's and keeps the pool GPUs for Kybernate.</p>
         </div></article>
+        <article class="step"><div class="card">
+          <p class="step-no">RKE2</p>
+          <h3>Hardened, with the same integration</h3>
+          <p>Three servers with embedded etcd run the control plane as static pods and take workloads as well; agents add more GPU nodes. Canal, CoreDNS, Traefik and etcd snapshots are bundled, the CIS profile is one setting away.</p>
+          <p>Kybernate's shim goes into a containerd drop-in. With the CIS profile, only Kybernate's own namespace needs the privileged level.</p>
+        </div></article>
+        <article class="step"><div class="card">
+          <p class="step-no">kubeadm</p>
+          <h3>Upstream Kubernetes, your choice of parts</h3>
+          <p>Three control plane nodes with stacked etcd, plus workers. containerd and runc come from the host, on Docker hosts shared with Docker. The pod network is an add-on, for example Calico.</p>
+          <p>Kybernate's shim goes into a drop-in of the host's containerd, and the chart installs with the Helm CLI.</p>
+        </div></article>
       </div>
     </section>
 
@@ -431,7 +445,7 @@
         <h2 class="h-xl" id="rm-title">From GPU node to first model in four steps</h2>
         <p class="lead">Kybernate installs with Helm on the cluster you already run. You keep your Kubernetes, your container images and your inference servers.</p>
         <ol class="phases" style="--done: 100%">
-          <li class="done"><span class="ph-no">1</span><div><h3>Prepare your GPU nodes</h3><p>NVIDIA driver, Container Toolkit, CRIU and <code>cuda-checkpoint</code> on every GPU node. Step-by-step guides cover Ubuntu LTS with K3s, as a single node or as a cluster.</p></div></li>
+          <li class="done"><span class="ph-no">1</span><div><h3>Prepare your GPU nodes</h3><p>NVIDIA driver, Container Toolkit, CRIU and <code>cuda-checkpoint</code> on every GPU node. Step-by-step guides cover Ubuntu LTS with K3s, RKE2 and kubeadm, each as a single node or as a cluster.</p></div></li>
           <li class="done"><span class="ph-no">2</span><div><h3>Install with Helm</h3><p>One chart brings the custom resources, the node agent with device plugin and runtime shim, and the gateway. The dashboard is a separate, optional chart.</p></div></li>
           <li class="done"><span class="ph-no">3</span><div><h3>Reserve GPUs</h3><p>Choose per node which GPUs Kybernate manages, in the dashboard or with <code>kubectl</code>. All other GPUs stay available to your regular pods.</p></div></li>
           <li class="done"><span class="ph-no">4</span><div><h3>Describe your models</h3><p>A <code>Model</code> holds the pod of your inference server, for example vLLM, and the nodes it may run on. Point your clients at the gateway’s OpenAI-compatible endpoint, and Kybernate takes care of the rest.</p></div></li>

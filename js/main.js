@@ -223,9 +223,9 @@
   }
 
   /* =====================================================================
-     DISTRIBUTION – 3-Node-Cluster mit K3s
-     Die Distribution baut sich auf, danach docken die Kybernate-Komponenten
-     an deren Runtime, Host und Cluster-Dienste an.
+     DISTRIBUTION – 3-Node-Cluster mit K3s, RKE2 und kubeadm
+     Je Schritt baut sich eine Distribution auf, danach docken die
+     Kybernate-Komponenten an deren Runtime, Host und Cluster-Dienste an.
      ===================================================================== */
   const DISTROS = [
     {
@@ -240,6 +240,32 @@
       band: 'Bundled and enabled by default',
       svc: [['CoreDNS', 'bundled', 'std'], ['Traefik', 'Ingress · bundled', 'std'], ['ServiceLB', 'LoadBalancer · bundled', 'std'],
         ['local-path-provisioner', 'Storage · bundled', 'std'], ['metrics-server', 'bundled', 'std'], ['Helm controller', 'bundled', 'std']],
+    },
+    {
+      api: 'API server on every server · port 6443 · joins through port 9345',
+      role: 'Server · control plane + worker',
+      pkg: 'rke2-server (systemd service)',
+      cp: [['apiserver'], ['scheduler'], ['controller'], ['rke2 supervisor'], ['kubelet']],
+      ds: 'etcd (static pod)', link: 'etcd',
+      rt: ['containerd (embedded)', '…/rke2/agent/etc/containerd/config-v3.toml.d/'],
+      cni: 'Canal · Calico + Flannel',
+      host: 'NVIDIA driver · Toolkit · runtime detected',
+      band: 'Bundled and enabled by default · CIS profile optional',
+      svc: [['CoreDNS', 'bundled', 'std'], ['Traefik', 'Ingress · bundled', 'std'], ['metrics-server', 'bundled', 'std'],
+        ['Helm controller', 'bundled', 'std'], ['etcd snapshots', 'every 12 h · bundled', 'std'], ['Pod Security', 'restricted with CIS', 'addon']],
+    },
+    {
+      api: 'API server on every control plane node · port 6443 · controlPlaneEndpoint',
+      role: 'Control plane + worker',
+      pkg: 'kubeadm · kubelet (packages)',
+      cp: [['apiserver'], ['scheduler'], ['controller'], ['kubelet'], ['kube-proxy']],
+      ds: 'etcd (static pod, stacked)', link: 'etcd',
+      rt: ['containerd (host)', '/etc/containerd/conf.d/kybernate.toml'],
+      cni: 'Calico · add-on',
+      host: 'NVIDIA driver · Toolkit · containerd · runc',
+      band: 'Upstream Kubernetes · you choose the rest',
+      svc: [['CoreDNS', 'kubeadm add-on', 'std'], ['kube-proxy', 'kubeadm add-on', 'std'], ['Calico', 'CNI · NetworkPolicy', 'addon'],
+        ['Helm', 'CLI · yourself', 'byo'], ['Ingress', 'your choice', 'byo'], ['RuntimeClass nvidia', 'yourself', 'byo']],
     },
   ];
 
@@ -331,13 +357,12 @@
 
     // --- Flüsse: API-Zugriffe und Datastore-Replikation
     const apiDirect = [0, 1, 2].map(i => new Flow(flowL, `M${NX(i) + 160} 66 L${NX(i) + 160} 162`, { color: 'var(--navy-200)', speed: 120, every: .7, r: 3 }));
-    const apiLB = [0, 1, 2].map(i => new Flow(flowL, `M560 66 C560 110, ${NX(i) + 160} 100, ${NX(i) + 160} 162`, { color: 'var(--navy-200)', speed: 150, every: .7, r: 3 }));
     const rep = [];
     for (let i = 0; i < 2; i++) {
       rep.push(new Flow(flowL, `M${NX(i) + NW - 14} 240 L${NX(i + 1) + 14} 240`, { color: 'var(--api)', speed: 60, every: 1.1, r: 2.6 }));
       rep.push(new Flow(flowL, `M${NX(i + 1) + 14} 252 L${NX(i) + NW - 14} 252`, { color: 'var(--api)', speed: 60, every: 1.1, r: 2.6 }));
     }
-    const flows = [...apiDirect, ...apiLB, ...rep];
+    const flows = [...apiDirect, ...rep];
 
     const tabs = [...section.querySelectorAll('[data-distro]')];
     tabs.forEach(b => b.addEventListener('click', () => {
@@ -349,7 +374,10 @@
     return {
       update(s, dt) {
         const step = Math.min(DISTROS.length - 1, Math.floor(s));
-        const l = s >= DISTROS.length ? 1 : s - step;
+        // Progress within the step, for the camera; Kybernate docks during the
+        // first distribution and stays docked while the others fade in.
+        const ls = s >= DISTROS.length ? 1 : s - step;
+        const l = step > 0 ? 1 : ls;
         if (step !== shown) {
           shown = step;
           groups.forEach((g, i) => g.classList.toggle('on', i === step));
@@ -358,8 +386,7 @@
         for (const p of pods) p.pod.place(track([{ s: p.at, r: START }, { s: p.at + .26, r: p.r }], l, 30), seg(l, p.at, p.at + .04));
         arrows.forEach((a, i) => { a.style.opacity = seg(l, .66 + i * .04, .74 + i * .04); });
         rtRects.forEach((rs, di) => rs.forEach((r, i) => r.classList.toggle('lit', di === step && l >= .7 + i * .04)));
-        apiDirect.forEach(f => f.set(step < 2 ? .7 : 0));
-        apiLB.forEach(f => f.set(step === 2 ? .7 : 0));
+        apiDirect.forEach(f => f.set(.7));
         rep.forEach(f => f.set(.8));
         for (const f of flows) f.update(dt);
 
@@ -368,7 +395,7 @@
         let next = '0 0 1100 720';
         if (box.width < 700 && box.height) {
           const w = 360, h = w * box.height / box.width;
-          const y = lerp(0, Math.max(0, 720 - h), ease(seg(l, .15, .85)));
+          const y = lerp(0, Math.max(0, 720 - h), ease(seg(ls, .15, .85)));
           next = `30 ${y.toFixed(1)} ${w} ${h.toFixed(1)}`;
         }
         if (next !== vb) { svg.setAttribute('viewBox', next); vb = next; }
