@@ -16,7 +16,7 @@ python3 -m http.server -d website 8080
 | --- | --- |
 | `index.html` | Inhalt und Struktur aller Abschnitte |
 | `css/style.css` | Farbsystem, Layout, Szenen-Styles |
-| `js/main.js` | Logo-Stack, Wettlauf in der Startup-Timeline, SVG-Szenen (Stack, Lebenszyklus, Scale-out, Bereitschaftsplaner, K3s-Cluster), Navigation, Einblenden |
+| `js/main.js` | Logo-Stack, Wettlauf in der Startup-Timeline, SVG-Szenen (Cluster, K3s), Navigation, Einblenden |
 | `js/dashboard.js` | Interaktives Dashboard mit Beispieldaten (Oberfläche auf Englisch): fünf Nodes, zwei davon mit gleichem Profil, Snapshots pro Node mit Herkunft (gebaut oder aus der Registry) und nächster Start pro Model |
 | `assets/kybernate-mark.svg` | Bildmarke (Siebeneck, Mond, drei Layer) |
 | `assets/kybernate-logo-light.svg` / `-dark.svg` | Logo mit Schriftzug für helle und dunkle Hintergründe |
@@ -24,24 +24,17 @@ python3 -m http.server -d website 8080
 
 ## Abschnitte
 
-1. **Intro und Modellzustände** (`#overview`, `#hot`, `#warm`, `#cold`): „Let models sleep. Keep GPUs busy.“ Das Problem (Modelle warten, halten aber GPUs) und das Versprechen (zurück in Sekunden, voll initialisiert). Rechts zerlegt sich das Logo in seine drei Schichten; Modell A wandert von der GPU über den RAM auf die Disk, Modell B übernimmt die GPU.
-   - **Hot / GPU memory:** Das Modell antwortet; ohne Anfragen laufen Antworten zu Ende, dann wird die GPU frei.
-   - **Warm / Host RAM:** startbereite Kopien im Hauptspeicher ohne GPU, ein Planer entscheidet, welche bereitliegen. Auch andere GPU-Workloads lassen sich so pausieren.
-   - **Cold / Local disk:** ein Snapshot pro Modell und Node, Repliken starten daraus; Pausieren auf Disk für zustandsbehaftete Workloads; automatisches Aufräumen in Budgets.
-2. **Why Kybernate** (`#benefits`): sechs Vorteile als Karten: mehr Modelle pro GPU, Sekunden statt Minuten, folgt dem Bedarf, OpenAI-kompatibel, Kubernetes-nativ, bewährte Technik.
-3. **Speed** (`#timeline`): Kaltstart gegen die Ziele für Bereitschaft (RAM), Page-Cache und lokale Disk (NVMe empfohlen), darunter die NVIDIA-Messung pro Prozess mit Quellenlink.
-4. **Architecture** (`#k3s`): 3-Node-K3s-Karte mit Kubernetes-API, Gateway, Dashboard und Node-Agent; Notizen zu Inventar, GPUs auf Abruf und Sicherheit (RBAC, Dashboard ohne eigene Rechte). Chart-Links zeigen auf `main`.
-5. **How it works** (`#stack`, `#cluster`): Scrollytelling mit zwei GPU-Nodes in elf Schritten: Cluster, CRDs, Node-Agent, Reservierung, Runtime, Gateway, Leerlauf, Rollout über alle Nodes, Platz schaffen, Rebalancing (nichts wird kopiert, jeder Node startet aus seinem eigenen Snapshot), zurück aus dem RAM.
-6. **Lifecycle** (`#lifecycle`): Zustandsautomat; die GPU-Lease wandert mit, eine TP-Instanz umfasst alle Ranks.
-7. **Scale-out** (`#scale-head`, `#scale`): ein Snapshot, mehrere Repliken auf NVLink-Paaren, auf diesem und allen anderen Nodes.
-8. **Registry** (`#registry`): sechs Karten zu Registry und Migration: Node-Profil, Holen statt Bauen, Prüfung vor der Nutzung, Migration zustandsbehafteter Workloads, Fencing per Lease, Aufräumen.
-9. **Standby** (`#standby`, `#planner`): der Bereitschaftsplaner in sechs Schritten (Formen eines Modells, Lernen, Planen mit `V(m,k)`, Aktivierung, Nachfüllen, Speicherort der Zahlen).
-10. **Multi-GPU** (`#multi-gpu`): heute Legacy-CUDA-IPC, von NVIDIA angekündigt die cuMem-API.
-11. **Dashboard** (`#dashboard`): interaktive Demo mit Beispieldaten; Anmeldung per SSO, Auth-Proxy oder Kubernetes-Token, RBAC entscheidet.
-12. **Components** (`#components`): die Bausteine als Karten, ohne Versions-Badges, inklusive Admission Policy und optionaler OCI-Registry.
-13. **Platforms** (`#platforms`, `#distros`, `#services`): K3s als 3-Node-Cluster und die Dienste von K3s, die Kybernate nutzt.
-14. **Get started** (`#roadmap`): vier Schritte von GPU-Node bis zum ersten Model, Link auf GitHub.
-15. **Footer:** Project foundations (cuda-checkpoint, CRIU) und die rechtlichen Links von CloudCourse.
+Jedes Thema steht an genau einer Stelle. Details wie der Lebenszyklus, die Formel des Bereitschaftsplaners, Multi-GPU und die Dienste der Distributionen gehören in die Doku im Repository `kybernate`, nicht auf die Seite.
+
+1. **Intro und Modellzustände** (`#overview`, `#hot`, `#warm`, `#cold`): „Let models sleep. Keep GPUs busy.“ Rechts zerlegt sich das Logo in seine drei Schichten; Modell A wandert von der GPU über den RAM auf die Disk, Modell B übernimmt die GPU. Nur hier stehen die Zielzeiten je Stufe.
+2. **Why Kybernate** (`#benefits`): vier Vorteile: mehr Modelle pro GPU, Sekunden statt Minuten, folgt dem Bedarf, passt zu Stack und Cluster.
+3. **Speed** (`#timeline`): Kaltstart gegen die Ziele für Bereitschaft (RAM), Page-Cache und lokale Disk; die NVIDIA-Messung pro Prozess ist nur verlinkt.
+4. **How it works** (`#stack`, `#cluster`, `#components`): Scrollytelling mit zwei GPU-Nodes in elf Schritten: Cluster, CRDs, Node-Agent, Reservierung, Runtime (inklusive Multi-GPU), Gateway, Leerlauf und Bereitschaftsplaner, Rollout über alle Nodes, Platz schaffen, Rebalancing, zurück aus dem RAM. Darunter die Komponenten mit je einem Satz und die Links auf die Charts.
+5. **Snapshots** (`#registry`): drei Karten: Node-Profil, Registry (holen statt bauen, Prüfung, Aufräumen), Migration mit Fencing.
+6. **Dashboard** (`#dashboard`): interaktive Demo mit Beispieldaten.
+7. **Platforms** (`#platforms`, `#distros`): K3s als 3-Node-Cluster; Kybernate läuft oberhalb der Control Plane.
+8. **Get started** (`#roadmap`): vier Schritte von GPU-Node bis zum ersten Model, Link auf GitHub.
+9. **Footer:** Project foundations (cuda-checkpoint, CRIU) und die rechtlichen Links von CloudCourse.
 
 Zahlen auf der Seite stammen nur aus den Quellen der Übersichtsseite (externe Kaltstart-Messung, Kybernate-Ziele, NVIDIA-Benchmark). Die Szenen sind schematisch, die Dashboard-Daten sind Beispiele. Eigene Labormessungen und Testumgebungen erscheinen hier nicht. Das Cold-Tier heißt „local disk“, NVMe steht nur als Empfehlung und beim hardwarespezifischen Ziel.
 
@@ -70,7 +63,7 @@ Die SVG-Szenen bekommen pro Frame einen Scroll-Fortschritt `s`. Bei Abschnitten 
 
 Bei `prefers-reduced-motion` springt der Stack direkt in den Zustand des aktuellen Kapitels, die Timeline zeigt sofort das Endbild, Partikel und Dauer-Animationen entfallen. Die scrollgesteuerten Zustände der Szenen bleiben.
 
-Die Navigation blendet unter 1400 px Lifecycle, Scale-out, Standby und Platforms aus, unter 1080 px zusätzlich Stack und Multi-GPU, unter 900 px die ganze Leiste. Die Tiers sind über die Legende unter dem Logo erreichbar.
+Die Navigation blendet unter 1400 px Platforms aus, unter 1080 px zusätzlich Speed und Snapshots, unter 900 px die ganze Leiste. Die Tiers sind über die Legende unter dem Logo erreichbar.
 
 ## Urheberschaft und Lizenz
 
