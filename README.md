@@ -32,7 +32,7 @@ Jedes Thema steht an genau einer Stelle. Details wie der Lebenszyklus, die Forme
 4. **How it works** (`#stack`, `#cluster`, `#components`): Scrollytelling mit zwei GPU-Nodes in elf Schritten: Cluster, CRDs, Node-Agent, Reservierung, Runtime (inklusive Multi-GPU), Gateway, Leerlauf und Bereitschaftsplaner, Rollout über alle Nodes, Platz schaffen, Rebalancing, zurück aus dem RAM. Darunter die Komponenten mit je einem Satz und die Links auf die Charts.
 5. **Snapshots** (`#registry`): drei Karten: Node-Profil, Registry (holen statt bauen, Prüfung, Aufräumen), Migration mit Fencing.
 6. **Dashboard** (`#dashboard`): interaktive Demo mit Beispieldaten.
-7. **Platforms** (`#platforms`, `#distros`): K3s als 3-Node-Cluster; Kybernate läuft oberhalb der Control Plane.
+7. **Platforms** (`#platforms`, `#distros`): K3s, RKE2 und kubeadm je als 3-Node-Cluster in drei Schritten; Kybernate läuft oberhalb der Control Plane.
 8. **Get started** (`#roadmap`): vier Schritte von GPU-Node bis zum ersten Model, Link auf GitHub.
 9. **Footer:** Project foundations (cuda-checkpoint, CRIU) und die rechtlichen Links von CloudCourse.
 

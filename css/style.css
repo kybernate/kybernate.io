@@ -794,6 +794,8 @@ main { padding-top: var(--topbar); }
 .scene .arrow-line { fill: none; stroke: var(--orange-400); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .scene .shim-arrow { transition: opacity .2s; }
 .sq-std { border-color: var(--navy-400); background: rgba(111, 123, 184, .2); }
+.sq-addon { border-color: var(--apricot); background: rgba(242, 161, 112, .14); }
+.sq-byo { border-color: var(--navy-300); border-style: dashed; background: transparent; }
 
 /* Temperatur-Legenden */
 .temp { display: inline-flex; align-items: center; gap: 6px; }
